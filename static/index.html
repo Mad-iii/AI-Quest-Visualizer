@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Quest Game — AL2002</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --stone-darkest: #0d0f0e;
+  --stone-dark: #161a18;
+  --stone-mid: #1e2420;
+  --stone-light: #2a312c;
+  --stone-pale: #3a4240;
+  --torch-gold: #e8a030;
+  --torch-amber: #c06010;
+  --torch-glow: rgba(232,160,48,0.15);
+  --rune-cyan: #40e0d0;
+  --rune-blue: #2080ff;
+  --rune-green: #30d060;
+  --rune-red: #e03040;
+  --rune-yellow: #f0c020;
+  --rune-purple: #9040e0;
+  --rune-orange: #f07020;
+  --text-bright: #f0e8d0;
+  --text-mid: #a09070;
+  --text-dim: #605848;
+  --border-stone: #3a4240;
+  --panel-bg: #12171a;
+
+  --c-wall:    #0e1412;
+  --c-floor:   #1c2820;
+  --c-start:   #1a3a8a;
+  --c-goal:    #8a4a00;
+  --c-bfs-v:   #1a1060;
+  --c-bfs-p:   #1050c0;
+  --c-dfs-v:   #0a2040;
+  --c-dfs-p:   #0870a0;
+  --c-astar-v: #0a3020;
+  --c-astar-p: #10a040;
+  --c-hill-v:  #3a1000;
+  --c-hill-r:  #6a2000;
+  --c-hill-p:  #d08010;
+  --c-mm-w:    #102060;
+  --c-mm-e:    #600010;
+  --c-csp-a:   #2a0060;
+  --c-csp-p:   #6020c0;
+  --c-km-r:    #600010;
+  --c-km-b:    #103060;
+  --c-km-y:    #604000;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--stone-darkest);
+  color: var(--text-bright);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 15% 15%, rgba(232,160,48,0.06) 0%, transparent 40%),
+    radial-gradient(ellipse at 85% 85%, rgba(232,160,48,0.04) 0%, transparent 40%),
+    repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.008) 40px, rgba(255,255,255,0.008) 41px),
+    repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.008) 40px, rgba(255,255,255,0.008) 41px);
+}
+
+/* ===== HEADER ===== */
+.site-header {
+  text-align: center;
+  padding: 14px 20px 10px;
+  border-bottom: 1px solid rgba(232,160,48,0.2);
+  background: linear-gradient(180deg, rgba(20,16,10,0.9) 0%, transparent 100%);
+  position: relative;
+}
+.site-header::before, .site-header::after {
+  content: '⚜';
+  position: absolute;
+  top: 50%; transform: translateY(-50%);
+  color: var(--torch-amber);
+  font-size: 1.5rem;
+  opacity: 0.6;
+}
+.site-header::before { left: 24px; }
+.site-header::after  { right: 24px; }
+
+.site-header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: var(--torch-gold);
+  text-shadow: 0 0 30px rgba(232,160,48,0.5), 0 2px 4px rgba(0,0,0,0.8);
+}
+.site-header .sub {
+  font-size: 0.72rem;
+  color: var(--text-mid);
+  letter-spacing: 3px;
+  font-family: 'Share Tech Mono';
+  margin-top: 2px;
+}
+
+/* ===== MAIN LAYOUT ===== */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 10px;
+  padding: 10px;
+}
+
+/* ===== DUNGEON PANELS GRID ===== */
+.dungeons-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dungeons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.dungeon-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-stone);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.dungeon-card.active-card {
+  border-color: var(--torch-amber);
+  box-shadow: 0 0 18px rgba(232,160,48,0.25), inset 0 0 30px rgba(232,160,48,0.03);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px;
+  background: var(--stone-mid);
+  border-bottom: 1px solid var(--border-stone);
+}
+.card-num {
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Cinzel'; font-size: 0.62rem; font-weight: 700;
+  flex-shrink: 0;
+}
+.card-title {
+  font-family: 'Rajdhani'; font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 1px; color: var(--text-bright);
+}
+.card-badge {
+  font-family: 'Share Tech Mono'; font-size: 0.55rem;
+  padding: 1px 5px; border-radius: 3px;
+  border: 1px solid currentColor;
+}
+.badge-nodes { font-size: 0.58rem; color: var(--text-mid); font-family: 'Share Tech Mono'; }
+
+/* ===== MINI DUNGEON CANVAS ===== */
+.mini-grid {
+  display: grid;
+  padding: 4px;
+  gap: 1px;
+  background: #080c0a;
+}
+.mc {
+  border-radius: 1px;
+  transition: background 0.06s;
+}
+.mc.wall    { background: var(--c-wall); }
+.mc.floor   { background: var(--c-floor); }
+.mc.start   { background: var(--c-start); }
+.mc.goal    { background: var(--c-goal); }
+.mc.bfs-v   { background: var(--c-bfs-v); }
+.mc.bfs-p   { background: var(--c-bfs-p); box-shadow: 0 0 3px var(--c-bfs-p); }
+.mc.dfs-v   { background: var(--c-dfs-v); }
+.mc.dfs-p   { background: var(--c-dfs-p); box-shadow: 0 0 3px var(--c-dfs-p); }
+.mc.astar-v { background: var(--c-astar-v); }
+.mc.astar-p { background: var(--c-astar-p); box-shadow: 0 0 3px var(--c-astar-p); }
+.mc.hill-v  { background: var(--c-hill-v); }
+.mc.hill-r  { background: var(--c-hill-r); }
+.mc.hill-p  { background: var(--c-hill-p); box-shadow: 0 0 3px var(--c-hill-p); }
+.mc.mm-w    { background: var(--c-mm-w); box-shadow: 0 0 4px #2060ff; }
+.mc.mm-e    { background: var(--c-mm-e); box-shadow: 0 0 4px #e02020; }
+.mc.mm-trail { background: #1a1a30; }
+.mc.csp-a   { background: var(--c-csp-a); }
+.mc.csp-p   { background: var(--c-csp-p); box-shadow: 0 0 3px var(--c-csp-p); }
+.mc.km-r    { background: var(--c-km-r); }
+.mc.km-b    { background: var(--c-km-b); }
+.mc.km-y    { background: var(--c-km-y); }
+.mc.centroid { box-shadow: 0 0 6px white; }
+
+.card-caption {
+  padding: 3px 8px;
+  font-size: 0.6rem; color: var(--text-dim);
+  font-family: 'Share Tech Mono';
+  border-top: 1px solid var(--border-stone);
+  background: var(--stone-dark);
+  min-height: 20px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ===== BOTTOM PANELS ===== */
+.bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.info-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-stone);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.info-panel-title {
+  font-family: 'Cinzel'; font-size: 0.62rem; letter-spacing: 2px;
+  color: var(--torch-gold); margin-bottom: 6px;
+  padding-bottom: 5px; border-bottom: 1px solid rgba(232,160,48,0.2);
+  text-transform: uppercase;
+}
+
+#log-scroll {
+  height: 90px; overflow-y: auto;
+  font-family: 'Share Tech Mono'; font-size: 0.58rem; line-height: 1.7;
+}
+#log-scroll::-webkit-scrollbar { width: 3px; }
+#log-scroll::-webkit-scrollbar-thumb { background: var(--torch-amber); border-radius: 2px; }
+.le { padding: 0; }
+.le.info { color: var(--rune-cyan); }
+.le.warn { color: var(--rune-yellow); }
+.le.err  { color: var(--rune-red); }
+.le.ok   { color: var(--rune-green); }
+.le.pur  { color: #b080ff; }
+.le.dim  { color: var(--text-dim); }
+
+#cmp-table { width: 100%; border-collapse: collapse; font-size: 0.62rem; }
+#cmp-table th {
+  font-family: 'Cinzel'; font-size: 0.55rem; letter-spacing: 1px;
+  color: var(--torch-amber); text-align: left;
+  padding: 2px 5px; border-bottom: 1px solid rgba(232,160,48,0.2);
+}
+#cmp-table td {
+  padding: 2px 5px; color: var(--text-mid); font-family: 'Share Tech Mono';
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.cv-good { color: var(--rune-green) !important; font-weight: 700; }
+.cv-mid  { color: var(--rune-yellow) !important; }
+.cv-bad  { color: var(--rune-red) !important; }
+
+/* ===== RIGHT CONTROL PANEL ===== */
+.control-panel {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cp-block {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-stone);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.cp-title {
+  font-family: 'Cinzel'; font-size: 0.58rem; letter-spacing: 2px;
+  color: var(--torch-gold); margin-bottom: 8px;
+  padding-bottom: 5px; border-bottom: 1px solid rgba(232,160,48,0.2);
+  text-transform: uppercase;
+}
+
+.stat-r {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.65rem;
+}
+.stat-r:last-child { border: none; }
+.stat-k { color: var(--text-mid); }
+.stat-v { font-family: 'Share Tech Mono'; color: var(--rune-cyan); font-weight: 700; }
+.stat-v.g { color: var(--rune-green); }
+.stat-v.y { color: var(--rune-yellow); }
+.stat-v.r { color: var(--rune-red); }
+
+.al-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 7px; border-radius: 4px;
+  font-size: 0.68rem; font-weight: 600;
+  cursor: pointer; margin-bottom: 3px;
+  border: 1px solid transparent;
+  transition: all 0.12s;
+  color: var(--text-mid);
+}
+.al-item:hover { color: var(--text-bright); border-color: var(--border-stone); }
+.al-item.al-active { color: var(--text-bright); border-color: var(--torch-amber); background: rgba(232,160,48,0.07); }
+.al-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.al-num {
+  width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Share Tech Mono'; font-size: 0.55rem; font-weight: 700;
+}
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  width: 100%; padding: 8px;
+  border-radius: 5px; border: 1px solid;
+  font-family: 'Cinzel'; font-size: 0.65rem; letter-spacing: 1px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s; margin-bottom: 5px;
+}
+.btn-run  { color: var(--rune-cyan); border-color: var(--rune-cyan); background: rgba(64,224,208,0.07); }
+.btn-run:hover { background: rgba(64,224,208,0.15); box-shadow: 0 0 14px rgba(64,224,208,0.3); }
+.btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-all  { color: var(--torch-gold); border-color: var(--torch-amber); background: rgba(232,160,48,0.07); }
+.btn-all:hover { background: rgba(232,160,48,0.15); box-shadow: 0 0 14px rgba(232,160,48,0.3); }
+.btn-new  { color: var(--rune-green); border-color: var(--rune-green); background: rgba(48,208,96,0.07); }
+.btn-new:hover { background: rgba(48,208,96,0.15); }
+.btn-stop { color: var(--rune-red); border-color: var(--rune-red); background: rgba(224,48,64,0.07); }
+.btn-stop:hover { background: rgba(224,48,64,0.15); }
+
+.sp-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.sp-row label { font-size: 0.6rem; color: var(--text-dim); font-family: 'Share Tech Mono'; white-space: nowrap; }
+input[type=range] { flex: 1; height: 3px; -webkit-appearance: none; background: var(--stone-pale); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--torch-gold); cursor: pointer; }
+
+.leg-r { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: 0.6rem; color: var(--text-mid); }
+.leg-sw { width: 10px; height: 10px; border-radius: 1px; flex-shrink: 0; }
+
+.status-bar {
+  padding: 5px 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-stone);
+  border-radius: 5px;
+  font-family: 'Share Tech Mono'; font-size: 0.62rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+.sdot.run  { background: var(--rune-green); animation: blink 0.8s infinite; }
+.sdot.done { background: var(--rune-cyan); }
+.sdot.stuck { background: var(--rune-yellow); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.tab-row { display: flex; gap: 4px; margin-bottom: 6px; }
+.tab-btn { padding: 3px 9px; border-radius: 3px; border: 1px solid var(--border-stone); font-size: 0.6rem; font-family: 'Share Tech Mono'; cursor: pointer; color: var(--text-dim); background: transparent; transition: all 0.12s; }
+.tab-btn.ta { border-color: var(--torch-amber); color: var(--torch-amber); background: rgba(232,160,48,0.06); }
+
+.session-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Share Tech Mono'; font-size: 0.58rem; color: var(--text-dim);
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>⚔ AI QUEST GAME</h1>
+  <div class="sub">VISUALIZATION OF AI ALGORITHMS IN DUNGEON PATHFINDING &nbsp;·&nbsp; AL-2002 &nbsp;·&nbsp; <span id="sess-badge">SESSION: 0 RUNS</span></div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: Dungeon panels -->
+  <div class="dungeons-area">
+    <div class="dungeons-grid" id="dungeons-grid">
+      <!-- 7 cards injected by JS -->
+    </div>
+
+    <div class="bottom-row">
+      <div class="info-panel">
+        <div class="info-panel-title">⚡ Live Log</div>
+        <div id="log-scroll"></div>
+      </div>
+      <div class="info-panel">
+        <div class="tab-row">
+          <button class="tab-btn ta" onclick="showTab('cmp')">📊 Comparison</button>
+          <button class="tab-btn" onclick="showTab('key')">🗺 Legend</button>
+        </div>
+        <div id="tab-cmp">
+          <table id="cmp-table">
+            <thead><tr><th>ALGO</th><th>NODES</th><th>PATH</th><th>OPTIMAL</th><th>SPEED</th></tr></thead>
+            <tbody id="cmp-body"></tbody>
+          </table>
+        </div>
+        <div id="tab-key" style="display:none">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px">
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-start)"></div>🧙 Start</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-goal)"></div>🏆 Goal</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-wall)"></div>Wall</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-floor)"></div>Floor</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-bfs-v)"></div>BFS visited</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-bfs-p)"></div>BFS path</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-dfs-p)"></div>DFS path</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-astar-p)"></div>A* path</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-hill-p)"></div>Hill path</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-hill-r)"></div>Hill restart</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-mm-w)"></div>👹 Wizard</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-mm-e)"></div>Enemy</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-csp-p)"></div>CSP path</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-km-r)"></div>K-Zone Red</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-km-b)"></div>K-Zone Blue</div>
+            <div class="leg-r"><div class="leg-sw" style="background:var(--c-km-y)"></div>K-Zone Yellow</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Control panel -->
+  <div class="control-panel">
+
+    <div class="cp-block">
+      <div class="cp-title">🎮 Controls</div>
+      <button class="btn btn-all" onclick="runAllAlgos()">▶▶ RUN ALL ALGOS</button>
+      <button class="btn btn-run" id="run-btn" onclick="runSelectedAlgo()">▶ RUN SELECTED</button>
+      <button class="btn btn-new" onclick="generateDungeon()">⟳ NEW DUNGEON</button>
+      <button class="btn btn-stop" onclick="stopAll()">■ STOP</button>
+      <div class="sp-row">
+        <label>SPEED</label>
+        <input type="range" min="1" max="10" value="6" id="speed-sl">
+      </div>
+    </div>
+
+    <div class="cp-block">
+      <div class="cp-title">📊 Statistics</div>
+      <div class="stat-r"><span class="stat-k">Algorithm</span><span class="stat-v" id="sv-algo">—</span></div>
+      <div class="stat-r"><span class="stat-k">Status</span><span class="stat-v" id="sv-status">Idle</span></div>
+      <div class="stat-r"><span class="stat-k">Nodes Explored</span><span class="stat-v g" id="sv-nodes">0</span></div>
+      <div class="stat-r"><span class="stat-k">Path Length</span><span class="stat-v" id="sv-path">—</span></div>
+      <div class="stat-r"><span class="stat-k">Restarts</span><span class="stat-v y" id="sv-restarts">—</span></div>
+      <div class="stat-r"><span class="stat-k">Iterations</span><span class="stat-v" id="sv-iters">—</span></div>
+    </div>
+
+    <div class="cp-block">
+      <div class="cp-title">⚗ Algorithms</div>
+      <div class="al-item al-active" data-algo="bfs" onclick="selectAlgo('bfs')">
+        <div class="al-num" style="background:#1a1060;color:#8080ff">1</div>
+        <div class="al-dot" style="background:#4040c0"></div>
+        BFS (Breadth-First)
+      </div>
+      <div class="al-item" data-algo="dfs" onclick="selectAlgo('dfs')">
+        <div class="al-num" style="background:#0a2040;color:#4080a0">2</div>
+        <div class="al-dot" style="background:#0870a0"></div>
+        DFS (Depth-First)
+      </div>
+      <div class="al-item" data-algo="astar" onclick="selectAlgo('astar')">
+        <div class="al-num" style="background:#0a3020;color:#30a060">3</div>
+        <div class="al-dot" style="background:#10a040"></div>
+        A* (A-Star Search)
+      </div>
+      <div class="al-item" data-algo="hill" onclick="selectAlgo('hill')">
+        <div class="al-num" style="background:#3a1000;color:#d08010">4</div>
+        <div class="al-dot" style="background:#d08010"></div>
+        Hill Climbing
+      </div>
+      <div class="al-item" data-algo="minimax" onclick="selectAlgo('minimax')">
+        <div class="al-num" style="background:#600010;color:#e04040">5</div>
+        <div class="al-dot" style="background:#e04040"></div>
+        Minimax (Adversarial)
+      </div>
+      <div class="al-item" data-algo="csp" onclick="selectAlgo('csp')">
+        <div class="al-num" style="background:#2a0060;color:#9040e0">6</div>
+        <div class="al-dot" style="background:#9040e0"></div>
+        CSP (Backtracking)
+      </div>
+      <div class="al-item" data-algo="kmeans" onclick="selectAlgo('kmeans')">
+        <div class="al-num" style="background:#604000;color:#f0c020">7</div>
+        <div class="al-dot" style="background:#f0c020"></div>
+        K-Means Clustering
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div style="padding:0 10px 10px">
+  <div class="status-bar">
+    <div class="sdot" id="sdot"></div>
+    <span id="stext" style="color:var(--text-dim)">Connecting to backend…</span>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// CONSTANTS & STATE
+// =====================================================================
+const ALGOS = ['bfs','dfs','astar','hill','minimax','csp','kmeans'];
+const ALGO_LABELS  = { bfs:'BFS', dfs:'DFS', astar:'A*', hill:'Hill', minimax:'Minimax', csp:'CSP', kmeans:'K-Means' };
+const ALGO_COLORS  = { bfs:'#4040c0', dfs:'#0870a0', astar:'#10a040', hill:'#d08010', minimax:'#e04040', csp:'#9040e0', kmeans:'#f0c020' };
+const ALGO_CAPTIONS = {
+  bfs:     'Explores level by level in all directions (BFS Queue)',
+  dfs:     'Explores as deep as possible before backtracking (DFS Stack)',
+  astar:   'Finds efficient path using f(n)=g(n)+h(n) heuristic',
+  hill:    'Moves to nearest neighbor; may get stuck and restart',
+  minimax: 'Wizard (blue) vs Enemy (red) in turn-based chase',
+  csp:     'Tries configurations by adding/removing walls (backtracking)',
+  kmeans:  'Groups similar cells into 3 clusters (zones) based on proximity'
+};
+
+// These are filled in after /api/dungeon response
+let ROWS = 16, COLS = 20;
+let startPos = {r:1, c:1};
+let goalPos  = {r:14, c:18};
+let sharedGrid = [];   // local copy of current dungeon (1=wall,0=floor)
+
+let selectedAlgo  = 'bfs';
+let stopFlags     = {};
+let runningSet    = new Set();
+let sessionRuns   = 0;
+let sessionHistory = [];
+
+// =====================================================================
+// API HELPERS
+// =====================================================================
+async function apiFetch(url, opts={}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// =====================================================================
+// DUNGEON GENERATION  (calls backend /api/dungeon)
+// =====================================================================
+async function generateDungeon() {
+  stopAll();
+  setStatus('Generating dungeon…', 'running');
+  try {
+    const data = await apiFetch('/api/dungeon', { method: 'POST' });
+    ROWS = data.rows;
+    COLS = data.cols;
+    startPos = { r: data.start[0], c: data.start[1] };
+    goalPos  = { r: data.goal[0],  c: data.goal[1]  };
+    sharedGrid = data.grid;   // 1=wall, 0=floor
+    renderAllGrids();
+    clearAllCardCaptions();
+    log('⟳ New dungeon generated — CSP solvability constraint verified', 'ok');
+    setStatus('Dungeon ready — choose RUN SELECTED or RUN ALL', 'idle');
+  } catch(e) {
+    log(`❌ Backend error: ${e.message}`, 'err');
+    setStatus('Backend unreachable — is app.py running?', 'stuck');
+  }
+}
+
+// =====================================================================
+// CARD RENDERING
+// =====================================================================
+function buildCards() {
+  const grid = document.getElementById('dungeons-grid');
+  grid.innerHTML = '';
+  for(const algo of ALGOS) {
+    const card = document.createElement('div');
+    card.className = 'dungeon-card';
+    card.id = `card-${algo}`;
+    const color = ALGO_COLORS[algo];
+    const label = ALGO_LABELS[algo];
+    const num   = ALGOS.indexOf(algo)+1;
+    card.innerHTML = `
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="card-num" style="background:${color}22;border:1px solid ${color};color:${color}">${num}</div>
+          <div class="card-title">${label}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge-nodes" id="badge-${algo}">nodes: 0</span>
+          <span class="card-badge" id="status-${algo}" style="color:${color};border-color:${color}40">idle</span>
+        </div>
+      </div>
+      <div class="mini-grid" id="grid-${algo}"></div>
+      <div class="card-caption" id="cap-${algo}">${ALGO_CAPTIONS[algo]}</div>
+    `;
+    grid.appendChild(card);
+  }
+  renderAllGrids();
+}
+
+function renderAllGrids() {
+  for(const algo of ALGOS) renderGrid(algo);
+}
+
+function renderGrid(algo) {
+  const el = document.getElementById(`grid-${algo}`);
+  if(!el) return;
+  const cw = (el.parentElement.offsetWidth - 16) / COLS;
+  const cs = Math.max(10, Math.min(22, Math.floor(cw)));
+  el.style.gridTemplateColumns = `repeat(${COLS}, ${cs}px)`;
+  el.innerHTML = '';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) {
+    const div = document.createElement('div');
+    div.id = `${algo}-${r}-${c}`;
+    if(r===startPos.r&&c===startPos.c) {
+      div.className='mc start';
+      div.style.cssText=`width:${cs}px;height:${cs}px;font-size:${cs*0.7}px;line-height:1;display:flex;align-items:center;justify-content:center;`;
+      div.textContent='🧙';
+    } else if(r===goalPos.r&&c===goalPos.c) {
+      div.className='mc goal';
+      div.style.cssText=`width:${cs}px;height:${cs}px;font-size:${cs*0.7}px;line-height:1;display:flex;align-items:center;justify-content:center;`;
+      div.textContent='🏆';
+    } else {
+      div.className = 'mc '+(sharedGrid[r] && sharedGrid[r][c]===1 ? 'wall' : 'floor');
+      div.style.width = cs+'px';
+      div.style.height = cs+'px';
+    }
+    el.appendChild(div);
+  }
+}
+
+function setCell(algo, r, c, cls) {
+  if(r===startPos.r&&c===startPos.c) return;
+  if(r===goalPos.r&&c===goalPos.c) return;
+  const el = document.getElementById(`${algo}-${r}-${c}`);
+  if(el) el.className = `mc ${cls}`;
+}
+
+function clearGrid(algo) {
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) {
+    if(r===startPos.r&&c===startPos.c) continue;
+    if(r===goalPos.r&&c===goalPos.c) continue;
+    const el = document.getElementById(`${algo}-${r}-${c}`);
+    if(el) el.className = 'mc '+(sharedGrid[r] && sharedGrid[r][c]===1 ? 'wall' : 'floor');
+  }
+}
+
+function clearAllCardCaptions() {
+  for(const a of ALGOS) setCardStatus(a,'idle','idle');
+}
+
+function setCardStatus(algo, text, state) {
+  const el = document.getElementById(`status-${algo}`);
+  if(!el) return;
+  el.textContent = text;
+  const color = state==='running'?'#30d060':state==='done'?ALGO_COLORS[algo]:state==='stuck'?'#f0c020':'#605848';
+  el.style.color = color; el.style.borderColor = color+'60';
+  const card = document.getElementById(`card-${algo}`);
+  if(card) card.classList.toggle('active-card', state==='running');
+}
+
+function setCardNodes(algo, n) {
+  const el = document.getElementById(`badge-${algo}`);
+  if(el) el.textContent = `nodes: ${n}`;
+}
+
+// =====================================================================
+// UI HELPERS
+// =====================================================================
+function getDelay() { return Math.max(8, 220 - parseInt(document.getElementById('speed-sl').value)*20); }
+function sleep(ms)  { return new Promise(r=>setTimeout(r,ms)); }
+
+function log(msg, type='info') {
+  const p = document.getElementById('log-scroll');
+  const d = document.createElement('div');
+  d.className = `le ${type}`; d.textContent = msg;
+  p.insertBefore(d, p.firstChild);
+  if(p.children.length > 100) p.removeChild(p.lastChild);
+}
+
+function setStatus(text, state='idle') {
+  document.getElementById('stext').textContent = text;
+  const d = document.getElementById('sdot');
+  d.className = 'sdot '+(state==='running'?'run':state==='done'?'done':state==='stuck'?'stuck':'');
+}
+
+function updateStats(algo, nodes, path, restarts, iters, status) {
+  document.getElementById('sv-algo').textContent     = ALGO_LABELS[algo]||algo;
+  document.getElementById('sv-status').textContent   = status;
+  document.getElementById('sv-nodes').textContent    = nodes;
+  document.getElementById('sv-path').textContent     = path===null?'—':path;
+  document.getElementById('sv-restarts').textContent = restarts===null?'—':restarts;
+  document.getElementById('sv-iters').textContent    = iters===null?'—':iters;
+}
+
+function selectAlgo(algo) {
+  selectedAlgo = algo;
+  document.querySelectorAll('.al-item').forEach(el=>el.classList.toggle('al-active', el.dataset.algo===algo));
+  updateStats(algo, 0, null, null, null, 'Selected');
+}
+
+function showTab(tab) {
+  document.getElementById('tab-cmp').style.display = tab==='cmp'?'block':'none';
+  document.getElementById('tab-key').style.display = tab==='key'?'block':'none';
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('ta',(i===0&&tab==='cmp')||(i===1&&tab==='key')));
+}
+
+function recordSession(algo, nodes, path) {
+  sessionHistory.push({algo: ALGO_LABELS[algo], nodes, path});
+  sessionRuns++;
+  document.getElementById('sess-badge').textContent = `SESSION: ${sessionRuns} RUNS`;
+  rebuildCompare();
+}
+
+function rebuildCompare() {
+  const tbody = document.getElementById('cmp-body');
+  tbody.innerHTML = '';
+  for(const h of sessionHistory) {
+    const tr  = document.createElement('tr');
+    const nc  = h.nodes<60?'cv-good':h.nodes<150?'cv-mid':'cv-bad';
+    const pc  = h.path>0?(h.path<25?'cv-good':'cv-mid'):'cv-bad';
+    const opt = ['BFS','A*','Minimax','CSP'].includes(h.algo);
+    const oc  = opt?'cv-good':'cv-bad';
+    const spd = h.nodes<60?'Fast':h.nodes<150?'Med':'Slow';
+    tr.innerHTML = `<td>${h.algo}</td><td class="${nc}">${h.nodes}</td><td class="${pc}">${h.path||'—'}</td><td class="${oc}">${opt?'✓':'✗'}</td><td class="${nc}">${spd}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+// =====================================================================
+// RUN CONTROLS
+// =====================================================================
+async function runSelectedAlgo() {
+  if(runningSet.has(selectedAlgo)) return;
+  clearGrid(selectedAlgo);
+  await runAlgo(selectedAlgo);
+}
+
+async function runAllAlgos() {
+  const promises = ALGOS.map(algo => {
+    stopFlags[algo] = false;
+    clearGrid(algo);
+    return runAlgo(algo);
+  });
+  setStatus('Running all 7 algorithms simultaneously…', 'running');
+  await Promise.all(promises);
+  setStatus('All algorithms complete — compare stats above!', 'done');
+}
+
+function stopAll() {
+  for(const a of ALGOS) stopFlags[a] = true;
+  runningSet.clear();
+  setStatus('Stopped', 'idle');
+  for(const a of ALGOS) setCardStatus(a,'stopped','idle');
+}
+
+async function runAlgo(algo) {
+  stopFlags[algo] = false;
+  runningSet.add(algo);
+  setCardStatus(algo, 'fetching…', 'running');
+  setStatus(`Calling backend: /api/run/${algo}…`, 'running');
+
+  try {
+    // ── Call Python backend ──────────────────────────────────────────
+    const result = await apiFetch(`/api/run/${algo}`, { method: 'POST' });
+
+    if(stopFlags[algo]) { runningSet.delete(algo); return; }
+
+    // Flush any backend log entries first
+    for(const entry of (result.log||[])) {
+      log(entry.msg, entry.type||'info');
+    }
+
+    // ── Replay animation steps ───────────────────────────────────────
+    await replaySteps(algo, result);
+
+    // Update stats panel
+    updateStats(
+      algo,
+      result.nodes    ?? 0,
+      result.path_length ?? null,
+      result.restarts ?? null,
+      result.iterations ?? null,
+      result.status   ?? 'Done'
+    );
+
+    const statusLabel = result.status==='Complete'||result.status==='Converged'||result.status==='Wizard Wins!'
+      ? 'done' : 'stuck';
+    const pathLen = result.path_length ?? result.iterations ?? '';
+    setCardStatus(algo, `${result.status} ${pathLen}`, statusLabel);
+    recordSession(algo, result.nodes??0, result.path_length??null);
+
+  } catch(e) {
+    log(`❌ ${ALGO_LABELS[algo]} error: ${e.message}`, 'err');
+    setCardStatus(algo, 'error', 'stuck');
+  }
+
+  runningSet.delete(algo);
+}
+
+// =====================================================================
+// ANIMATION REPLAY
+// Translates the backend's step list into timed DOM updates.
+// =====================================================================
+async function replaySteps(algo, result) {
+  const delay = getDelay();
+  const steps = result.steps || [];
+
+  for(const step of steps) {
+    if(stopFlags[algo]) break;
+
+    if(step.type === 'cell') {
+      setCell(algo, step.r, step.c, step.cls);
+      if(step.centroid) {
+        const el = document.getElementById(`${algo}-${step.r}-${step.c}`);
+        if(el) el.style.boxShadow = '0 0 6px white';
+      }
+      await sleep(step.delay ?? delay);
+
+    } else if(step.type === 'frame') {
+      // K-Means full-frame update
+      for(const cell of step.cells) {
+        setCell(algo, cell.r, cell.c, cell.cls);
+        if(cell.centroid) {
+          const el = document.getElementById(`${algo}-${cell.r}-${cell.c}`);
+          if(el) el.style.boxShadow = '0 0 6px white';
+        }
+      }
+      setCardNodes(algo, step.cells.length);
+      log(`K-Means: Iteration ${step.iteration} — centroids updated`, 'info');
+      updateStats(algo, result.nodes, null, null, step.iteration, 'Running');
+      await sleep(delay * 2);
+
+    } else if(step.type === 'grid_update') {
+      // CSP modified the dungeon — update local copy & re-render all other grids
+      sharedGrid = step.grid;
+      for(const a of ALGOS) if(a !== algo) renderGrid(a);
+    }
+  }
+
+  setCardNodes(algo, result.nodes ?? 0);
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+window.addEventListener('load', async () => {
+  buildCards();
+  selectAlgo('bfs');
+  await generateDungeon();
+});
+
+window.addEventListener('resize', () => {
+  for(const a of ALGOS) renderGrid(a);
+});
+</script>
+</body>
+</html>
