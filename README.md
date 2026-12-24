@@ -1,4 +1,11 @@
-# AI Quest Game — AL-2002
+# AI Quest Visualizer
+
+> Seven AI algorithms playing the same dungeon, one animated step at a time. Built for the AL-2002 course.
+
+**Live:** https://ai-quest-visualizer.vercel.app
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 ## Project Structure
 
 ```
@@ -16,6 +23,17 @@ ai_quest_game/
 
 ## How It Works
 
+```mermaid
+flowchart LR
+    U[Browser<br/>static/index.html] -->|POST /api/dungeon| F[Flask<br/>app.py]
+    U -->|POST /api/run/algorithm| F
+    F --> P1[BFS, DFS]
+    F --> P2[A*, hill climbing]
+    F --> P3[Minimax, CSP]
+    F --> P4[K-means]
+    P1 & P2 & P3 & P4 -->|steps and stats as JSON| U
+```
+
 - **Frontend** (`static/index.html`): The original game UI — unchanged visuals.
   Instead of running algorithms in JS, it calls the Flask backend.
 - **Backend** (`app.py` + Part files): Each algorithm runs in pure Python,
@@ -31,8 +49,7 @@ pip install -r requirements.txt
 # 2. Start the server
 python app.py
 
-# 3. Open your browser
-http://localhost:5000
+# 3. Open http://localhost:5000 in your browser
 ```
 
 ## API Endpoints
@@ -56,3 +73,7 @@ http://localhost:5000
 | A*, Hill     | `part2_astar_hill.py`  | Part2_Astar_HillClimbing.ipynb |
 | Minimax, CSP | `part3_minimax_csp.py` | Part3_Minimax_CSP.ipynb      |
 | K-Means      | `part4_kmeans.py`      | Part4_KMeans_FinalComparison.ipynb |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
